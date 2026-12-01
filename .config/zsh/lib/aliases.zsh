@@ -13,7 +13,6 @@ alias lg='lazygit'
 alias g='git'
 alias vi=vim
 alias v=nvim
-alias t=tmux
 alias grep='grep --color=always'
 
 alias ...='../..'
@@ -57,3 +56,24 @@ alias gfp='git fetch --all --tags && git pull'
 
 alias d=docker
 alias c=bat
+
+# t: attach to tmux. If no server is running, start one and restore the last
+# resurrect save first, then attach to the session you were last in. No
+# throwaway session is left behind. With arguments, it is plain tmux.
+t() {
+    (( $# )) && { tmux "$@"; return }
+    if tmux has-session 2>/dev/null; then
+        tmux attach
+        return
+    fi
+    # Placeholder session "0": resurrect kills it once it has restored.
+    tmux new-session -d
+    tmux run-shell ~/.config/tmux/plugins/tmux-resurrect/scripts/restore.sh
+    local last=${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect/last
+    local target=$(awk -F'\t' '$1=="state"{print $2}' $last 2>/dev/null)
+    if [[ -n $target ]] && tmux has-session -t "=$target" 2>/dev/null; then
+        tmux attach -t "=$target"
+    else
+        tmux attach
+    fi
+}
